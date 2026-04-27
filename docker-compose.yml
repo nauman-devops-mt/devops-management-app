@@ -1,0 +1,57 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      DB_PATH: /data/vault.db
+      JWT_SECRET: ${JWT_SECRET}
+      SECURE_COOKIE: "true"
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET}
+      BACKUP_SECRET: ${BACKUP_SECRET}
+    volumes:
+      - vault_data:/data
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "1"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "${PORT:-80}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+
+  # Nightly S3 backup cron (runs at 2am UTC)
+  backup-cron:
+    image: curlimages/curl:latest
+    environment:
+      BACKUP_SECRET: ${BACKUP_SECRET}
+    entrypoint: >
+      sh -c "
+        while true; do
+          sleep $$(( $(date -u +%s) % 86400 > 7200 ? 86400 - $(date -u +%s) % 86400 + 7200 : 7200 - $(date -u +%s) % 86400 ));
+          curl -s -X POST http://backend:8000/api/backup/s3 -H 'Cookie: vault_token=_internal_' || true;
+        done
+      "
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  vault_data:
