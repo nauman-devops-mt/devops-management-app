@@ -1,5 +1,5 @@
 import io
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -23,7 +23,7 @@ def list_pemfiles(db: Session = Depends(get_db), _: bytes = Depends(require_auth
     return (
         db.query(SecretFile)
         .filter(SecretFile.file_type == "pem")
-        .order_by(SecretFile.project, SecretFile.filename)
+        .order_by(SecretFile.project, SecretFile.app_type, SecretFile.environment, SecretFile.filename)
         .all()
     )
 
@@ -31,6 +31,8 @@ def list_pemfiles(db: Session = Depends(get_db), _: bytes = Depends(require_auth
 @router.post("", response_model=FileListItem, status_code=201)
 async def upload_pemfile(
     project: str = Form(...),
+    environment: str = Form(default=""),
+    app_type: str = Form(default=""),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     fernet_key: bytes = Depends(require_auth),
@@ -38,7 +40,8 @@ async def upload_pemfile(
     raw = await file.read()
     record = SecretFile(
         project=project,
-        environment="",
+        environment=environment,
+        app_type=app_type,
         file_type="pem",
         filename=file.filename,
         content_enc=encrypt_bytes(raw, fernet_key),

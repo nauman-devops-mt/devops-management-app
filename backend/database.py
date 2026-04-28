@@ -31,6 +31,21 @@ def get_db():
         db.close()
 
 
+def _migrate(conn):
+    """Add any missing columns that were introduced after initial schema creation."""
+    migrations = [
+        ("projects",     "repo_urls", "TEXT NOT NULL DEFAULT '[]'"),
+        ("secret_files", "app_type",  "TEXT NOT NULL DEFAULT ''"),
+    ]
+    for table, column, definition in migrations:
+        existing = [row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+        if column not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    conn.commit()
+
+
 def init_db():
     from models import VaultConfig, Password, SecretFile, Note, Project  # noqa: F401
     Base.metadata.create_all(bind=_ENGINE)
+    with _ENGINE.connect() as conn:
+        _migrate(conn.connection.driver_connection)

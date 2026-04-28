@@ -8,6 +8,7 @@ class Project(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False, unique=True)
     description = Column(String, nullable=False, default="")
+    repo_urls = Column(String, nullable=False, default="[]")  # JSON: [{label, url}, ...]
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
@@ -36,7 +37,8 @@ class SecretFile(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     project = Column(String, nullable=False, default="")
     environment = Column(String, nullable=False, default="")
-    file_type = Column(String, nullable=False)  # "env" or "pem"
+    app_type = Column(String, nullable=False, default="")   # frontend | backend | app | api | worker | other
+    file_type = Column(String, nullable=False)              # "env" or "pem"
     filename = Column(String, nullable=False)
     content_enc = Column(LargeBinary, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

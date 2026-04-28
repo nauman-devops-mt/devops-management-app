@@ -2,23 +2,19 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Setup from './pages/Setup'
-import Dashboard from './pages/Dashboard'
-import Passwords from './pages/Passwords'
-import EnvFiles from './pages/EnvFiles'
-import PemFiles from './pages/PemFiles'
-import Notes from './pages/Notes'
 import Backup from './pages/Backup'
 import Projects from './pages/Projects'
+import ProjectDetail from './pages/ProjectDetail'
 import Layout from './components/Layout'
 import api from './api'
 
 function App() {
-  const [vaultState, setVaultState] = useState(null) // null=loading, 'unconfigured', 'configured'
+  const [vaultState, setVaultState] = useState(null)
 
   useEffect(() => {
     api.get('/auth/status')
       .then(r => setVaultState(r.data.configured ? 'configured' : 'unconfigured'))
-      .catch(() => setVaultState('configured')) // assume configured if error
+      .catch(() => setVaultState('configured'))
   }, [])
 
   // Inactivity auto-lock
@@ -51,16 +47,12 @@ function App() {
         <Route path="/setup" element={vaultState === 'unconfigured' ? <Setup /> : <Navigate to="/login" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="/dashboard" />} />
-          <Route path="dashboard" element={<Dashboard />} />
+          <Route index element={<Navigate to="/projects" />} />
           <Route path="projects" element={<Projects />} />
-          <Route path="passwords" element={<Passwords />} />
-          <Route path="envfiles" element={<EnvFiles />} />
-          <Route path="pemfiles" element={<PemFiles />} />
-          <Route path="notes" element={<Notes />} />
+          <Route path="projects/:id" element={<ProjectDetail />} />
           <Route path="backup" element={<Backup />} />
         </Route>
-        <Route path="*" element={<Navigate to="/dashboard" />} />
+        <Route path="*" element={<Navigate to="/projects" />} />
       </Routes>
     </BrowserRouter>
   )

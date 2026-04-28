@@ -56,6 +56,7 @@ class FileListItem(BaseModel):
     id: int
     project: str
     environment: str
+    app_type: str = ""
     file_type: str
     filename: str
     created_at: datetime

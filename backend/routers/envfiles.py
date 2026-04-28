@@ -32,6 +32,7 @@ def list_envfiles(db: Session = Depends(get_db), _: bytes = Depends(require_auth
 async def upload_envfile(
     project: str = Form(...),
     environment: str = Form(...),
+    app_type: str = Form(default=""),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     fernet_key: bytes = Depends(require_auth),
@@ -40,6 +41,7 @@ async def upload_envfile(
     record = SecretFile(
         project=project,
         environment=environment,
+        app_type=app_type,
         file_type="env",
         filename=file.filename,
         content_enc=encrypt_bytes(raw, fernet_key),
